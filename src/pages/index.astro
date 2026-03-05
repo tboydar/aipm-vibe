@@ -1,0 +1,837 @@
+---
+// AI PM × Vibe Coding — Interactive Creative Demo
+---
+
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI PM LAB — 用 Vibe Coding 重新定義產品管理</title>
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #08080d;
+      --surface: rgba(255,255,255,0.03);
+      --border: rgba(255,255,255,0.07);
+      --text: #e8e8ef;
+      --text-dim: #6b6b80;
+      --accent: #7c5cfc;
+      --accent2: #ff6b9d;
+      --accent3: #00e8c6;
+      --warm: #f5a623;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: 1rem 2rem;
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(8,8,13,0.8);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    nav .logo {
+      font-size: 1rem; font-weight: 700; letter-spacing: 0.12em;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    nav .links { display: flex; gap: 1.5rem; }
+    nav .links a {
+      color: var(--text-dim); text-decoration: none; font-size: 0.8rem;
+      letter-spacing: 0.05em; transition: color 0.3s;
+    }
+    nav .links a:hover { color: var(--text); }
+
+    /* ─── HERO ─── */
+    #hero {
+      position: relative; height: 100vh; display: flex;
+      align-items: center; justify-content: center; overflow: hidden;
+    }
+    #three-canvas { position: absolute; inset: 0; z-index: 0; }
+    .hero-content {
+      position: relative; z-index: 10; text-align: center; pointer-events: none;
+    }
+    .hero-content .eyebrow {
+      font-size: 0.75rem; letter-spacing: 0.2em; color: var(--accent3);
+      text-transform: uppercase; margin-bottom: 1rem;
+    }
+    .hero-content h1 {
+      font-size: clamp(2.5rem, 7vw, 6rem); font-weight: 700;
+      line-height: 1.05; letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #fff 0%, var(--accent) 50%, var(--accent2) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 0.8rem;
+    }
+    .hero-content .sub-zh {
+      font-size: clamp(1rem, 2vw, 1.4rem);
+      color: var(--text-dim); margin-bottom: 0.4rem;
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+    .hero-content .sub-en {
+      font-size: clamp(0.8rem, 1.5vw, 1rem);
+      color: var(--text-dim); opacity: 0.6; margin-bottom: 2rem;
+      font-style: italic;
+    }
+    .hero-badges { display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap; }
+    .hero-badge {
+      display: inline-block; padding: 0.4rem 1.2rem;
+      border: 1px solid var(--border); border-radius: 100px;
+      font-size: 0.7rem; letter-spacing: 0.08em;
+      background: rgba(124,92,252,0.05); color: var(--accent);
+    }
+    .hero-badge.green { background: rgba(0,232,198,0.05); color: var(--accent3); }
+    .hero-badge.pink { background: rgba(255,107,157,0.05); color: var(--accent2); }
+
+    .scroll-hint {
+      position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+      z-index: 10; color: var(--text-dim); font-size: 0.7rem;
+      letter-spacing: 0.15em; animation: bounce 2s infinite;
+    }
+    @keyframes bounce {
+      0%,100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-8px); }
+    }
+
+    /* ─── SECTIONS ─── */
+    section { padding: 6rem 2rem; max-width: 1200px; margin: 0 auto; }
+    .section-label {
+      font-size: 0.65rem; letter-spacing: 0.2em; color: var(--accent);
+      text-transform: uppercase; margin-bottom: 0.4rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .section-title {
+      font-size: clamp(1.8rem, 3.5vw, 2.8rem); font-weight: 600; margin-bottom: 0.3rem;
+    }
+    .section-title-en {
+      font-size: 0.9rem; color: var(--text-dim); opacity: 0.5;
+      margin-bottom: 1rem; font-style: italic;
+    }
+    .section-desc {
+      color: var(--text-dim); max-width: 600px; line-height: 1.7; margin-bottom: 3rem;
+      font-size: 0.95rem;
+    }
+
+    /* ─── MANIFESTO ─── */
+    .manifesto-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem; margin-bottom: 4rem;
+    }
+    .manifesto-card {
+      padding: 2rem; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 16px;
+      transition: transform 0.3s, border-color 0.3s;
+    }
+    .manifesto-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(124,92,252,0.3);
+    }
+    .manifesto-card .num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem; color: var(--accent); margin-bottom: 1rem;
+      letter-spacing: 0.1em;
+    }
+    .manifesto-card h3 {
+      font-size: 1.1rem; margin-bottom: 0.3rem; font-weight: 600;
+    }
+    .manifesto-card .en {
+      font-size: 0.75rem; color: var(--text-dim); opacity: 0.5;
+      margin-bottom: 0.8rem; font-style: italic;
+    }
+    .manifesto-card p {
+      font-size: 0.85rem; color: var(--text-dim); line-height: 1.6;
+    }
+
+    /* ─── CANVAS GRID ─── */
+    .canvas-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.5rem;
+    }
+    .canvas-card {
+      background: var(--surface);
+      border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; transition: transform 0.3s, border-color 0.3s;
+    }
+    .canvas-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(124,92,252,0.3);
+    }
+    .canvas-card canvas { width: 100% !important; height: 300px !important; display: block; }
+    .canvas-card .card-info {
+      padding: 1rem 1.5rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .card-titles { display: flex; flex-direction: column; }
+    .card-title { font-weight: 500; font-size: 0.9rem; }
+    .card-title-en { font-size: 0.7rem; color: var(--text-dim); opacity: 0.5; }
+    .card-tag {
+      font-size: 0.65rem; padding: 0.25rem 0.7rem;
+      border-radius: 100px; letter-spacing: 0.05em;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tag-p5 { background: rgba(255,107,157,0.1); color: var(--accent2); border: 1px solid rgba(255,107,157,0.2); }
+    .tag-three { background: rgba(124,92,252,0.1); color: var(--accent); border: 1px solid rgba(124,92,252,0.2); }
+
+    /* ─── THREE INTERACTIVE ─── */
+    #three-interactive {
+      width: 100%; height: 500px; border-radius: 16px;
+      border: 1px solid var(--border); overflow: hidden; position: relative;
+    }
+    #three-interactive canvas { width: 100% !important; height: 100% !important; display: block; }
+
+    /* ─── WORKFLOW ─── */
+    .workflow {
+      display: flex; gap: 0; align-items: stretch; flex-wrap: wrap;
+      justify-content: center; margin-bottom: 3rem;
+    }
+    .workflow-step {
+      flex: 1; min-width: 180px; max-width: 250px;
+      padding: 2rem 1.5rem; text-align: center;
+      border: 1px solid var(--border); background: var(--surface);
+      position: relative;
+    }
+    .workflow-step:first-child { border-radius: 16px 0 0 16px; }
+    .workflow-step:last-child { border-radius: 0 16px 16px 0; }
+    .workflow-step .step-icon { font-size: 1.8rem; margin-bottom: 0.8rem; }
+    .workflow-step h4 { font-size: 0.9rem; margin-bottom: 0.2rem; }
+    .workflow-step .step-en {
+      font-size: 0.7rem; color: var(--text-dim); opacity: 0.5;
+      margin-bottom: 0.5rem; font-style: italic;
+    }
+    .workflow-step p { font-size: 0.75rem; color: var(--text-dim); line-height: 1.5; }
+    .workflow-arrow {
+      display: flex; align-items: center; color: var(--accent); font-size: 1.2rem;
+      padding: 0 0.3rem;
+    }
+
+    /* ─── TECH STACK ─── */
+    .tech-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    .tech-item {
+      padding: 1.5rem; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px;
+      transition: border-color 0.3s;
+    }
+    .tech-item:hover { border-color: rgba(124,92,252,0.3); }
+    .tech-item h3 { font-size: 0.95rem; margin-bottom: 0.4rem; font-weight: 500; }
+    .tech-item p { font-size: 0.75rem; color: var(--text-dim); line-height: 1.6; }
+
+    /* ─── QUOTE ─── */
+    .quote-section {
+      text-align: center; padding: 5rem 2rem;
+      max-width: 800px; margin: 0 auto;
+    }
+    .quote-section blockquote {
+      font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+      line-height: 1.6; font-weight: 300;
+      color: var(--text); margin-bottom: 1rem;
+      font-style: italic;
+    }
+    .quote-section blockquote span {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      font-weight: 600;
+    }
+    .quote-section cite {
+      font-size: 0.8rem; color: var(--text-dim); font-style: normal;
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      padding: 3rem 2rem; text-align: center;
+      border-top: 1px solid var(--border);
+      color: var(--text-dim); font-size: 0.75rem;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+
+    @media (max-width: 768px) {
+      .workflow { flex-direction: column; align-items: center; }
+      .workflow-step { max-width: 100%; border-radius: 12px !important; }
+      .workflow-arrow { transform: rotate(90deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="logo">AI PM LAB</div>
+    <div class="links">
+      <a href="#manifesto">宣言</a>
+      <a href="#visualize">視覺化</a>
+      <a href="#workflow">流程</a>
+      <a href="#playground">Playground</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <div id="hero">
+    <div id="three-canvas"></div>
+    <div class="hero-content">
+      <div class="eyebrow">The Future of Product Management</div>
+      <h1>AI PM<br/>× Vibe Coding</h1>
+      <div class="sub-zh">當 AI 產品經理遇上直覺式編程</div>
+      <div class="sub-en">Where product intuition meets creative code</div>
+      <div class="hero-badges">
+        <span class="hero-badge">✦ ASTRO</span>
+        <span class="hero-badge pink">✦ P5.JS</span>
+        <span class="hero-badge green">✦ THREE.JS</span>
+      </div>
+    </div>
+    <div class="scroll-hint">↓ SCROLL TO EXPLORE</div>
+  </div>
+
+  <!-- MANIFESTO -->
+  <section id="manifesto">
+    <div class="section-label">01 — Manifesto</div>
+    <div class="section-title">AI PM 的 Vibe Coding 宣言</div>
+    <div class="section-title-en">Why AI Product Managers Should Embrace Creative Coding</div>
+    <div class="section-desc">
+      在 AI 時代，產品經理不再只是寫 PRD。透過 Vibe Coding，PM 能直接將想法化為可互動的原型，用程式碼思考產品。
+    </div>
+    <div class="manifesto-grid">
+      <div class="manifesto-card">
+        <div class="num">001</div>
+        <h3>用原型取代文件</h3>
+        <div class="en">Prototype over Documentation</div>
+        <p>一個可互動的 demo 勝過千頁 PRD。AI 讓 PM 能在幾分鐘內將想法變成可體驗的原型。</p>
+      </div>
+      <div class="manifesto-card">
+        <div class="num">002</div>
+        <h3>數據即直覺</h3>
+        <div class="en">Data as Intuition</div>
+        <p>用生成式視覺化理解數據，讓數字說故事。p5.js 讓抽象的指標變成可感知的體驗。</p>
+      </div>
+      <div class="manifesto-card">
+        <div class="num">003</div>
+        <h3>體驗先行設計</h3>
+        <div class="en">Experience-First Design</div>
+        <p>Three.js 讓 PM 能快速建構沉浸式體驗，在開發前就驗證 3D、動態互動的可行性。</p>
+      </div>
+      <div class="manifesto-card">
+        <div class="num">004</div>
+        <h3>AI 加速迭代</h3>
+        <div class="en">AI-Accelerated Iteration</div>
+        <p>Vibe Coding = 用自然語言描述需求，AI 即時生成程式碼。PM 的迭代週期從天縮短為分鐘。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- P5.JS DATA VIZ -->
+  <section id="visualize">
+    <div class="section-label">02 — Data Visualization</div>
+    <div class="section-title">產品數據的生成式視覺化</div>
+    <div class="section-title-en">Generative Visualizations for Product Metrics</div>
+    <div class="section-desc">
+      傳統圖表太無聊？用 p5.js 把用戶行為、轉換漏斗、留存曲線變成動態藝術。每一幀都是數據的詩。
+    </div>
+    <div class="canvas-grid">
+      <div class="canvas-card">
+        <div id="sketch-funnel"></div>
+        <div class="card-info">
+          <div class="card-titles">
+            <span class="card-title">轉換漏斗流場</span>
+            <span class="card-title-en">Conversion Funnel Flow</span>
+          </div>
+          <span class="card-tag tag-p5">p5.js</span>
+        </div>
+      </div>
+      <div class="canvas-card">
+        <div id="sketch-network"></div>
+        <div class="card-info">
+          <div class="card-titles">
+            <span class="card-title">用戶關係網絡</span>
+            <span class="card-title-en">User Network Graph</span>
+          </div>
+          <span class="card-tag tag-p5">p5.js</span>
+        </div>
+      </div>
+      <div class="canvas-card">
+        <div id="sketch-pulse"></div>
+        <div class="card-info">
+          <div class="card-titles">
+            <span class="card-title">即時活躍脈搏</span>
+            <span class="card-title-en">Real-time Activity Pulse</span>
+          </div>
+          <span class="card-tag tag-p5">p5.js</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORKFLOW -->
+  <section id="workflow">
+    <div class="section-label">03 — Workflow</div>
+    <div class="section-title">AI PM 的 Vibe Coding 工作流</div>
+    <div class="section-title-en">The AI PM Vibe Coding Workflow</div>
+    <div class="section-desc">
+      從想法到上線，四步完成。不需要等待工程排期，PM 自己就能驗證想法。
+    </div>
+    <div class="workflow">
+      <div class="workflow-step">
+        <div class="step-icon">💡</div>
+        <h4>描述想法</h4>
+        <div class="step-en">Describe Idea</div>
+        <p>用自然語言描述你想要的產品體驗</p>
+      </div>
+      <div class="workflow-arrow">→</div>
+      <div class="workflow-step">
+        <div class="step-icon">🤖</div>
+        <h4>AI 生成</h4>
+        <div class="step-en">AI Generates</div>
+        <p>Claude / GPT 即時產生前端程式碼</p>
+      </div>
+      <div class="workflow-arrow">→</div>
+      <div class="workflow-step">
+        <div class="step-icon">🎨</div>
+        <h4>即時調整</h4>
+        <div class="step-en">Live Tuning</div>
+        <p>互動式微調視覺與體驗細節</p>
+      </div>
+      <div class="workflow-arrow">→</div>
+      <div class="workflow-step">
+        <div class="step-icon">🚀</div>
+        <h4>部署上線</h4>
+        <div class="step-en">Ship It</div>
+        <p>一鍵部署到 Zeabur，分享給團隊</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- THREE.JS PLAYGROUND -->
+  <section id="playground">
+    <div class="section-label">04 — 3D Playground</div>
+    <div class="section-title">產品思維的 3D 視覺化</div>
+    <div class="section-title-en">3D Visualization of Product Thinking</div>
+    <div class="section-desc">
+      移動滑鼠探索這個互動場景——每個節點代表一個產品功能，連線代表功能間的依賴關係。這就是 PM 的系統思維。
+    </div>
+    <div id="three-interactive"></div>
+  </section>
+
+  <!-- QUOTE -->
+  <div class="quote-section">
+    <blockquote>
+      "The best product managers don't just <span>describe</span> the future — they <span>build</span> it."
+    </blockquote>
+    <cite>— The AI PM Manifesto, 2025</cite>
+  </div>
+
+  <!-- TECH STACK -->
+  <section id="stack">
+    <div class="section-label">05 — Tech Stack</div>
+    <div class="section-title">技術堆疊</div>
+    <div class="section-title-en">Built with Modern Tools</div>
+    <div class="tech-grid">
+      <div class="tech-item">
+        <h3>⚡ Astro</h3>
+        <p>Island Architecture<br/>零 JS 預設，極速載入</p>
+      </div>
+      <div class="tech-item">
+        <h3>🎨 p5.js</h3>
+        <p>Creative Coding<br/>數據化為生成式藝術</p>
+      </div>
+      <div class="tech-item">
+        <h3>🧊 Three.js</h3>
+        <p>WebGL 3D Engine<br/>沉浸式互動體驗</p>
+      </div>
+      <div class="tech-item">
+        <h3>🐰 Bun</h3>
+        <p>Ultra-fast Runtime<br/>超高速開發體驗</p>
+      </div>
+      <div class="tech-item">
+        <h3>🤖 Vibe Coding</h3>
+        <p>AI-Assisted Dev<br/>自然語言驅動開發</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    Built with vibe ✦ AI PM LAB — Powered by <a href="https://astro.build">Astro</a> + <a href="https://bun.sh">Bun</a> + <a href="https://zeabur.com">Zeabur</a>
+    <br/>Vibe Coded in 2025 🧬
+  </footer>
+
+  <!-- ═══════════ SCRIPTS ═══════════ -->
+  <script is:inline>
+    // ─── THREE.JS HERO BACKGROUND ───
+    (function() {
+      const container = document.getElementById('three-canvas');
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      const particleCount = 1500;
+      const positions = new Float32Array(particleCount * 3);
+      const colors = new Float32Array(particleCount * 3);
+      const accentColors = [[0.486,0.361,0.988],[1.0,0.42,0.616],[0.0,0.91,0.776]];
+
+      for (let i = 0; i < particleCount; i++) {
+        positions[i*3] = (Math.random()-0.5)*20;
+        positions[i*3+1] = (Math.random()-0.5)*20;
+        positions[i*3+2] = (Math.random()-0.5)*20;
+        const c = accentColors[Math.floor(Math.random()*3)];
+        colors[i*3]=c[0]; colors[i*3+1]=c[1]; colors[i*3+2]=c[2];
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const mat = new THREE.PointsMaterial({ size:0.03, vertexColors:true, transparent:true, opacity:0.8 });
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+
+      const torusGeo = new THREE.TorusKnotGeometry(2, 0.6, 100, 16);
+      const torusMat = new THREE.MeshBasicMaterial({ color:0x7c5cfc, wireframe:true, transparent:true, opacity:0.12 });
+      const torus = new THREE.Mesh(torusGeo, torusMat);
+      scene.add(torus);
+
+      camera.position.z = 6;
+      let mx=0, my=0;
+      document.addEventListener('mousemove', e => {
+        mx = (e.clientX/window.innerWidth-0.5)*2;
+        my = (e.clientY/window.innerHeight-0.5)*2;
+      });
+
+      (function animate() {
+        requestAnimationFrame(animate);
+        torus.rotation.x += 0.003; torus.rotation.y += 0.005;
+        points.rotation.y += 0.0008;
+        camera.position.x += (mx*1.5-camera.position.x)*0.02;
+        camera.position.y += (-my*1.5-camera.position.y)*0.02;
+        camera.lookAt(scene.position);
+        renderer.render(scene, camera);
+      })();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth/window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    })();
+
+    // ─── P5: CONVERSION FUNNEL FLOW ───
+    new p5(p => {
+      const particles = [];
+      const stages = ['Awareness','Interest','Decision','Action'];
+      let t = 0;
+
+      p.setup = () => {
+        const c = p.createCanvas(600, 300); c.parent('sketch-funnel');
+        for (let i = 0; i < 200; i++) {
+          particles.push({
+            x: p.random(p.width), y: p.random(p.height),
+            stage: Math.floor(p.random(4)),
+            speed: p.random(0.5, 2), size: p.random(2, 5)
+          });
+        }
+      };
+
+      p.draw = () => {
+        p.background(8,8,13,25);
+        t += 0.01;
+
+        // Funnel shape guides
+        const stageColors = [[124,92,252],[255,107,157],[0,232,198],[245,166,35]];
+        for (let s = 0; s < 4; s++) {
+          const x = (s+0.5) * (p.width/4);
+          const w = p.map(s,0,3,p.width/4-10,60);
+          p.noFill(); p.stroke(stageColors[s][0],stageColors[s][1],stageColors[s][2],30);
+          p.strokeWeight(1);
+          p.rect(x-w/2, 30, w, p.height-60, 8);
+
+          // Label
+          p.noStroke(); p.fill(stageColors[s][0],stageColors[s][1],stageColors[s][2],100);
+          p.textAlign(p.CENTER); p.textSize(9);
+          p.text(stages[s], x, 22);
+        }
+
+        // Particles flowing through funnel
+        for (const pt of particles) {
+          const sx = (pt.stage+0.5)*(p.width/4);
+          const sw = p.map(pt.stage,0,3,p.width/4-10,60);
+          pt.y += pt.speed;
+          pt.x += p.sin(pt.y*0.02+t)*1.5;
+          pt.x = p.constrain(pt.x, sx-sw/2+5, sx+sw/2-5);
+
+          if (pt.y > p.height-30) {
+            if (p.random() > 0.3 && pt.stage < 3) {
+              pt.stage++; pt.y = 35;
+              pt.x = (pt.stage+0.5)*(p.width/4) + p.random(-20,20);
+            } else {
+              pt.y = 35; pt.x = (pt.stage+0.5)*(p.width/4) + p.random(-20,20);
+            }
+          }
+
+          const sc = stageColors[pt.stage];
+          p.noStroke(); p.fill(sc[0],sc[1],sc[2],150);
+          p.ellipse(pt.x, pt.y, pt.size);
+        }
+      };
+    });
+
+    // ─── P5: USER NETWORK GRAPH ───
+    new p5(p => {
+      const nodes = [], edges = [];
+
+      p.setup = () => {
+        const c = p.createCanvas(600, 300); c.parent('sketch-network');
+        for (let i = 0; i < 40; i++) {
+          nodes.push({
+            x: p.random(40, p.width-40), y: p.random(40, p.height-40),
+            vx: 0, vy: 0,
+            r: p.random(4,12),
+            type: Math.floor(p.random(3))
+          });
+        }
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i+1; j < nodes.length; j++) {
+            if (p.random() < 0.08) edges.push([i,j]);
+          }
+        }
+      };
+
+      p.draw = () => {
+        p.background(8,8,13);
+        const typeColors = [[124,92,252],[255,107,157],[0,232,198]];
+
+        // Force simulation
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i+1; j < nodes.length; j++) {
+            const dx = nodes[j].x-nodes[i].x, dy = nodes[j].y-nodes[i].y;
+            const dist = Math.sqrt(dx*dx+dy*dy);
+            if (dist < 80 && dist > 0) {
+              const f = (80-dist)*0.002;
+              nodes[i].vx -= dx/dist*f; nodes[i].vy -= dy/dist*f;
+              nodes[j].vx += dx/dist*f; nodes[j].vy += dy/dist*f;
+            }
+          }
+        }
+
+        for (const [i,j] of edges) {
+          const dx=nodes[j].x-nodes[i].x, dy=nodes[j].y-nodes[i].y;
+          const dist=Math.sqrt(dx*dx+dy*dy);
+          const f=(dist-100)*0.0005;
+          nodes[i].vx+=dx/dist*f; nodes[i].vy+=dy/dist*f;
+          nodes[j].vx-=dx/dist*f; nodes[j].vy-=dy/dist*f;
+        }
+
+        // Mouse attraction
+        if (p.mouseX > 0 && p.mouseX < p.width && p.mouseY > 0 && p.mouseY < p.height) {
+          for (const n of nodes) {
+            const dx=p.mouseX-n.x, dy=p.mouseY-n.y;
+            const dist=Math.sqrt(dx*dx+dy*dy);
+            if (dist < 150 && dist > 0) {
+              n.vx += dx/dist*0.3; n.vy += dy/dist*0.3;
+            }
+          }
+        }
+
+        for (const n of nodes) {
+          n.vx *= 0.95; n.vy *= 0.95;
+          n.x += n.vx; n.y += n.vy;
+          n.x = p.constrain(n.x, 20, p.width-20);
+          n.y = p.constrain(n.y, 20, p.height-20);
+        }
+
+        // Draw edges
+        for (const [i,j] of edges) {
+          p.stroke(255,255,255,25); p.strokeWeight(1);
+          p.line(nodes[i].x,nodes[i].y,nodes[j].x,nodes[j].y);
+        }
+
+        // Draw nodes
+        for (const n of nodes) {
+          const c = typeColors[n.type];
+          p.noStroke();
+          p.fill(c[0],c[1],c[2],30); p.ellipse(n.x,n.y,n.r*3);
+          p.fill(c[0],c[1],c[2],200); p.ellipse(n.x,n.y,n.r);
+        }
+      };
+    });
+
+    // ─── P5: REAL-TIME ACTIVITY PULSE ───
+    new p5(p => {
+      let t = 0;
+      const pulses = [];
+      const labels = ['DAU','Sessions','Revenue','NPS','Retention'];
+
+      p.setup = () => {
+        const c = p.createCanvas(600, 300); c.parent('sketch-pulse');
+      };
+
+      p.draw = () => {
+        p.background(8,8,13);
+        t += 0.02;
+
+        // Random pulse events
+        if (p.random() < 0.08) {
+          pulses.push({ x: p.random(p.width), y: p.height/2, r: 0, maxR: p.random(30,80), alpha: 255 });
+        }
+
+        // Horizontal metric lines
+        const colors = [[124,92,252],[255,107,157],[0,232,198],[245,166,35],[100,180,255]];
+        for (let i = 0; i < 5; i++) {
+          const yBase = p.map(i, 0, 4, 50, p.height-50);
+          const c = colors[i];
+          p.noFill(); p.stroke(c[0],c[1],c[2],120); p.strokeWeight(1.5);
+          p.beginShape();
+          for (let x = 0; x <= p.width; x += 4) {
+            const y = yBase +
+              p.sin(x*0.015+t*(1+i*0.3))*15 +
+              p.sin(x*0.04+t*2)*5 +
+              p.noise(x*0.01,i,t*0.5)*20-10;
+            p.vertex(x, y);
+          }
+          p.endShape();
+
+          // Glow
+          p.stroke(c[0],c[1],c[2],25); p.strokeWeight(6);
+          p.beginShape();
+          for (let x = 0; x <= p.width; x += 4) {
+            const y = yBase +
+              p.sin(x*0.015+t*(1+i*0.3))*15 +
+              p.sin(x*0.04+t*2)*5 +
+              p.noise(x*0.01,i,t*0.5)*20-10;
+            p.vertex(x, y);
+          }
+          p.endShape();
+
+          // Label
+          p.noStroke(); p.fill(c[0],c[1],c[2],80);
+          p.textSize(8); p.textAlign(p.LEFT);
+          const ly = yBase + p.sin(t*(1+i*0.3))*15;
+          p.text(labels[i], 8, ly-8);
+        }
+
+        // Pulse events
+        for (let i = pulses.length-1; i >= 0; i--) {
+          const pulse = pulses[i];
+          pulse.r += 2; pulse.alpha -= 4;
+          p.noFill(); p.stroke(124,92,252,pulse.alpha); p.strokeWeight(1);
+          p.ellipse(pulse.x, pulse.y, pulse.r);
+          if (pulse.alpha <= 0) pulses.splice(i, 1);
+        }
+      };
+    });
+
+    // ─── THREE.JS INTERACTIVE: PRODUCT FEATURE MAP ───
+    (function() {
+      const container = document.getElementById('three-interactive');
+      const scene = new THREE.Scene();
+      const w = container.clientWidth, h = 500;
+      const camera = new THREE.PerspectiveCamera(60, w/h, 0.1, 1000);
+      const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      const group = new THREE.Group();
+      const featureNames = [
+        'Auth','Dashboard','Analytics','Payments','Search',
+        'Notifications','Settings','API','Chat','Reports',
+        'Admin','Onboarding','Export','Integrations','AI Agent'
+      ];
+      const nodeGeo = new THREE.IcosahedronGeometry(1, 1);
+      const nodeColors = [0x7c5cfc, 0xff6b9d, 0x00e8c6, 0xf5a623];
+      const nodes3d = [];
+
+      for (let i = 0; i < featureNames.length; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: nodeColors[i%4], wireframe: true, transparent: true, opacity: 0.5
+        });
+        const mesh = new THREE.Mesh(nodeGeo, mat);
+        const theta = (i/featureNames.length)*Math.PI*2;
+        const phi = Math.acos(2*Math.random()-1);
+        const r = 2.5 + Math.random()*1.5;
+        mesh.position.set(
+          r*Math.sin(phi)*Math.cos(theta),
+          r*Math.sin(phi)*Math.sin(theta),
+          r*Math.cos(phi)
+        );
+        mesh.scale.setScalar(0.2 + Math.random()*0.3);
+        mesh.userData = {
+          name: featureNames[i],
+          rotSpeed: { x: Math.random()*0.01, y: Math.random()*0.01 },
+          floatSpeed: Math.random()*0.5+0.5,
+          floatAmp: Math.random()*0.15+0.05,
+          origY: mesh.position.y
+        };
+        group.add(mesh);
+        nodes3d.push(mesh);
+      }
+
+      // Connection lines
+      const lineMat = new THREE.LineBasicMaterial({ color:0x7c5cfc, transparent:true, opacity:0.08 });
+      for (let i = 0; i < nodes3d.length; i++) {
+        for (let j = i+1; j < nodes3d.length; j++) {
+          if (Math.random() < 0.15) {
+            const lineGeo = new THREE.BufferGeometry().setFromPoints([
+              nodes3d[i].position, nodes3d[j].position
+            ]);
+            const line = new THREE.Line(lineGeo, lineMat);
+            group.add(line);
+          }
+        }
+      }
+
+      // Central core
+      const coreGeo = new THREE.SphereGeometry(0.4, 32, 32);
+      const coreMat = new THREE.MeshBasicMaterial({ color:0x7c5cfc, transparent:true, opacity:0.15 });
+      const core = new THREE.Mesh(coreGeo, coreMat);
+      group.add(core);
+
+      scene.add(group);
+      camera.position.z = 7;
+
+      let mx=0, my=0;
+      container.addEventListener('mousemove', e => {
+        const rect = container.getBoundingClientRect();
+        mx = ((e.clientX-rect.left)/rect.width-0.5)*2;
+        my = ((e.clientY-rect.top)/rect.height-0.5)*2;
+      });
+
+      let time = 0;
+      (function animate() {
+        requestAnimationFrame(animate);
+        time += 0.01;
+        for (const mesh of nodes3d) {
+          mesh.rotation.x += mesh.userData.rotSpeed.x;
+          mesh.rotation.y += mesh.userData.rotSpeed.y;
+          mesh.position.y = mesh.userData.origY + Math.sin(time*mesh.userData.floatSpeed)*mesh.userData.floatAmp;
+        }
+        core.scale.setScalar(1 + Math.sin(time*2)*0.08);
+        group.rotation.y += (mx*0.5-group.rotation.y)*0.02;
+        group.rotation.x += (-my*0.3-group.rotation.x)*0.02;
+        renderer.render(scene, camera);
+      })();
+
+      window.addEventListener('resize', () => {
+        const nw = container.clientWidth;
+        camera.aspect = nw/h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, h);
+      });
+    })();
+  </script>
+
+</body>
+</html>
