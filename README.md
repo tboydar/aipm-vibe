@@ -12,7 +12,7 @@
 
 ## 技術堆疊
 
-- [Astro](https://astro.build/) 5
+- [Astro](https://astro.build/) 7
 - [Bun](https://bun.sh/)（套件管理與執行專案指令）
 - [Three.js](https://threejs.org/) r128（由 CDN 載入）
 - [p5.js](https://p5js.org/) 1.9.0（由 CDN 載入）
@@ -20,13 +20,14 @@
 
 ## 環境需求
 
+- Node.js 22.23.4 以上（本機建置使用 Node.js 26）
 - Bun（專案附有 `bun.lock`）
 - 開發時需要可連線到外部 CDN，才能載入 Three.js、p5.js 與 Google Fonts
 
 ## 安裝與啟動
 
 ```bash
-bun install
+bun install --frozen-lockfile
 bun run dev
 ```
 
